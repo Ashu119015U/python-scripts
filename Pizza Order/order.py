@@ -56,6 +56,11 @@ while order in list_order_yes:
             toppings_lst.append(topping)
             topping = input('Type in one of our toppings to add it to your pizza. To see the list of toppings, enter "LIST". '
                             'When you are done adding toppings, enter "X" \n \n')
+        else:
+            # unknown topping: ask again (the same rule as the first topping above);
+            # without this branch the loop never reads new input and runs forever
+            topping = input('Type in one of our toppings to add it to your pizza. To see the list of toppings, enter "LIST". '
+                            'When you are done adding toppings, enter "X" \n \n')
 
     # add the size and toppings list as a tuple to pizza_lst
     pizza_lst.append((size.upper(), toppings_lst))

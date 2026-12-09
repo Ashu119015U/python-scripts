@@ -49,6 +49,8 @@ def send_email(sender_email: str,
     # Adding ssl layer of security
     ssl_context = ssl.create_default_context()
 
+    # None until a connection exists, so "finally" can tell whether there is one to close
+    my_server = None
     try:
         # Creating smtp server
         print("Connecting to Server...")
@@ -72,7 +74,8 @@ def send_email(sender_email: str,
     except Exception as e:
         print(f"ERROR: {e}")
     finally:
-        my_server.quit()
+        if my_server is not None:  # the connection itself may have failed
+            my_server.quit()
 
 # Example usage
 sender_email = "your-email@gmail.com"

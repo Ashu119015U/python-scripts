@@ -1,3 +1,25 @@
+"""Pizza Order: asks for an order with input(), then prints the receipt.
+
+Supported boundaries. Each row is asserted in OrderBoundaryTest.py and run by
+work/R35-T002/check.py. Line numbers refer to this file.
+
+  Question     Accepted                                  Not accepted -> asked again
+  -----------  ----------------------------------------  ----------------------------
+  order? /     exact letter case only: Yes yes Y y YES   anything else, e.g. q, yES,
+  continue?    / No no Q NO N n (lines 31, 32)            maybe (lines 40, 94)
+  size         S M L XL in any letter case, saved in     anything else, e.g. XXL,
+               upper case (lines 49, 88)                  medium, empty (lines 49, 104)
+  topping      a TOPPINGS name in any letter case,       anything else, e.g. cheese
+               saved as typed (line 78). LIST prints     (first topping: line 61;
+               the menu (line 70). X ends the pizza.     later toppings: line 81)
+
+  Toppings per pizza: 0 or more, no maximum (the README's "maximum three" does not
+  match the code); more than 3 are charged extra by pizzaReceipt.py line 59.
+  Pizzas: answering no straight away gives an empty order: generateReceipt([])
+  prints "You did not order anything" and calls exit() (pizzaReceipt.py 15-17).
+  Result: pizza_lst, a list of (SIZE, [toppings]) tuples in order, is passed to
+  generateReceipt (line 107). pizza_lst_current is declared but never used.
+"""
 # purpose of order.py is the front end for users to submit their order
 from pizzaReceipt import *  # asks to import all functions found in the pizzaReceipt.py file
 
@@ -54,6 +76,11 @@ while order in list_order_yes:
             print(topping.upper())
             print("Added", topping.upper(), "to your pizza")
             toppings_lst.append(topping)
+            topping = input('Type in one of our toppings to add it to your pizza. To see the list of toppings, enter "LIST". '
+                            'When you are done adding toppings, enter "X" \n \n')
+        else:
+            # unknown topping: ask again (the same rule as the first topping above);
+            # without this branch the loop never reads new input and runs forever
             topping = input('Type in one of our toppings to add it to your pizza. To see the list of toppings, enter "LIST". '
                             'When you are done adding toppings, enter "X" \n \n')
 

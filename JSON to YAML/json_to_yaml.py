@@ -5,7 +5,7 @@ import sys
 import yaml
 if len(sys.argv) > 1:
     if os.path.exists(sys.argv[1]):
-        sourcefile = open(sys.argv[1], "r")
+        sourcefile = open(sys.argv[1], "r", encoding="utf-8")  # JSON is UTF-8 on every computer
         contentsource = json.load(sourcefile)
         sourcefile.close()
     else:

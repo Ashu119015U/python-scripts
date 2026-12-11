@@ -11,9 +11,9 @@ Everything outside the script that can change its result (its observable depende
 and how the tests control each one:
   1. the command-line arguments (sys.argv)              -> set by each test
   2. the current folder and the files in it             -> a fresh temporary folder per run
-  3. the computer's default text encoding, which open() -> the tests set it: UTF-8
-     uses when no encoding is given (L8)                   (macOS, Linux), cp1252 (Windows)
-                                                           or ASCII (POSIX locale)
+  3. the computer's default text encoding: open() used  -> the tests set it: UTF-8
+     it for the source, as no encoding was given (L8      (macOS, Linux), cp1252 (Windows)
+     before R35-T005; the source is now read as UTF-8)     or ASCII (POSIX locale)
   4. PyYAML's yaml.dump defaults (keys sorted, block    -> real PyYAML (version recorded);
      style, non-ASCII written as escapes)                  expected YAML written by hand
   5. standard output                                    -> captured
@@ -120,7 +120,7 @@ PRECONDITIONS = [
      "json_to_yaml.py", "if len(sys.argv) > 1:", 1, "exact"),
     ("the source must exist; a relative path starts in the current folder",
      "json_to_yaml.py", "if os.path.exists(sys.argv[1]):", 1, "exact"),
-    ("the source is opened as text (no encoding given = the computer's default)",
+    ("the source is opened as text; the encoding used here decides how its bytes are read",
      "json_to_yaml.py", 'sourcefile = open(sys.argv[1], "r"', 1, "starts with"),
     ("the JSON is parsed by the json module",
      "json_to_yaml.py", "contentsource = json.load(sourcefile)", 1, "exact"),

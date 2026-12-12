@@ -8,12 +8,17 @@ Usage, from the repository root:
 
 It runs only JSON to YAML/JsonToYamlRepeatTest.py with unittest (the test framework the
 repository's existing tests use). That file runs only json_to_yaml.py, each time in a
-fresh temporary folder, so no network, account or GUI is involved. The one package
-needed is PyYAML, which json_to_yaml.py itself imports (pip install pyyaml).
+fresh temporary folder, so no network, account or GUI is involved.
+
+Dependencies: json_to_yaml.py imports one package, PyYAML (5.1 or newer):
+    python3 -m pip install pyyaml
+The check looks for it first. If it is missing it prints that, and how to install it,
+and exits 1 without running the tests.
 
 Exit code: 0 only if at least one test ran and every test passed; otherwise 1.
 """
 import datetime
+import importlib
 import io
 import locale
 import os
@@ -27,6 +32,20 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 TEST_DIR = os.path.join(REPO, "JSON to YAML")
 TEST_FILE = "JsonToYamlRepeatTest.py"
 TEST_MODULE = "JsonToYamlRepeatTest"
+
+# The package json_to_yaml.py imports (L5 of the original file): (import name, pip package).
+REQUIRED = [("yaml", "pyyaml")]
+
+
+def missing_dependencies():
+    """[(pip package, reason)] for each required package that cannot be imported."""
+    missing = []
+    for module, package in REQUIRED:
+        try:
+            importlib.import_module(module)
+        except ImportError as error:
+            missing.append((package, "%s: %s" % (type(error).__name__, error)))
+    return missing
 
 
 def cell(value):
@@ -121,6 +140,19 @@ def main():
     run_label = ("baseline, before json_to_yaml.py was edited" if baseline
                  else "final, after the fix and the source documentation")
 
+    missing = missing_dependencies()
+    if missing:
+        print("Cannot run the R35-T005 checks: json_to_yaml.py needs a package that is not")
+        print("installed for this Python (%s):" % sys.executable)
+        for package, reason in missing:
+            print("  - %-15s (%s)" % (package, reason))
+        print("\nInstall it, then run the check again:")
+        print("    python3 -m pip install %s" % " ".join(p for _, p in REQUIRED))
+        print("\nCommand: %s" % command)
+        print("Tests run: 0 (no test was run; nonzero required). No evidence file was written.")
+        print("RESULT: FAIL (missing dependency)")
+        return 1
+
     suite = unittest.defaultTestLoader.discover(TEST_DIR, pattern=TEST_FILE,
                                                 top_level_dir=TEST_DIR)
     log = io.StringIO()
@@ -129,9 +161,6 @@ def main():
 
     module = sys.modules.get(TEST_MODULE)
     if module is not None:
-        if module.YAML_VERSION is None:
-            print("PyYAML is not installed. Install it in your virtual environment:\n"
-                  "    pip install pyyaml\n")
         print("Preconditions (source lines):")
         for description, where, code in source_lines(module):
             print("  %-22s %s  <- %s" % (where, code, description))

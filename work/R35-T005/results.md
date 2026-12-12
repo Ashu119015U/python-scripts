@@ -2,7 +2,7 @@
 
 - Run: final, after the fix and the source documentation
 - Command: `python3 work/R35-T005/check.py`
-- Date (UTC): 2026-12-11 14:21:15
+- Date (UTC): 2026-12-12 11:03:12
 - Tests run: 10, passed: 10, failures: 0, errors: 0 -> **PASS**
 
 ## Tool versions
@@ -10,8 +10,8 @@
 | tool | version |
 |---|---|
 | python | 3.13.18 |
-| platform | Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39 |
-| PyYAML | 6.0.3 |
+| platform | Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39 |
+| PyYAML | 6.0.4 |
 | this computer's default text encoding | UTF-8 |
 
 ## Observable dependencies and how the tests control them
@@ -155,7 +155,7 @@ test_earlier_runs_cannot_alter_a_later_result (JsonToYamlRepeatTest.Repeatabilit
 test_same_input_twice_in_fresh_state (JsonToYamlRepeatTest.RepeatabilityTests.test_same_input_twice_in_fresh_state) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.243s
+Ran 10 tests in 0.200s
 
 OK
 ```

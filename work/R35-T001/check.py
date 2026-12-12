@@ -10,9 +10,15 @@ It runs only Web Scraper/WebScraperTest.py with unittest (the test framework the
 repository's existing tests use). The network and the output file are replaced by
 fixtures inside the tests, so no web request is made.
 
+Dependencies: Web_Scraper.py imports two packages, listed in Web Scraper/README.md:
+    python3 -m pip install requests beautifulsoup4
+The check looks for them first. If one is missing it prints which, and how to install
+it, and exits 1 without running the tests.
+
 Exit code: 0 only if at least one test ran and every test passed; otherwise 1.
 """
 import datetime
+import importlib
 import io
 import os
 import platform
@@ -24,6 +30,20 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 TEST_DIR = os.path.join(REPO, "Web Scraper")
 TEST_FILE = "WebScraperTest.py"
 TEST_MODULE = "WebScraperTest"
+
+# The packages Web_Scraper.py imports (L14-L15): (import name, pip package name).
+REQUIRED = [("requests", "requests"), ("bs4", "beautifulsoup4")]
+
+
+def missing_dependencies():
+    """[(pip package, reason)] for each required package that cannot be imported."""
+    missing = []
+    for module, package in REQUIRED:
+        try:
+            importlib.import_module(module)
+        except ImportError as error:
+            missing.append((package, "%s: %s" % (type(error).__name__, error)))
+    return missing
 
 
 def tool_versions():
@@ -90,6 +110,19 @@ def main():
     out_file = os.path.join(HERE, "baseline.md" if baseline else "results.md")
     run_label = ("baseline, before Web_Scraper.py was edited" if baseline
                  else "final, after the contract docstring was added")
+
+    missing = missing_dependencies()
+    if missing:
+        print("Cannot run the R35-T001 checks: Web_Scraper.py needs packages that are not")
+        print("installed for this Python (%s):" % sys.executable)
+        for package, reason in missing:
+            print("  - %-15s (%s)" % (package, reason))
+        print("\nInstall them (see Web Scraper/README.md), then run the check again:")
+        print("    python3 -m pip install %s" % " ".join(p for _, p in REQUIRED))
+        print("\nCommand: %s" % command)
+        print("Tests run: 0 (no test was run; nonzero required). No evidence file was written.")
+        print("RESULT: FAIL (missing dependencies)")
+        return 1
 
     suite = unittest.defaultTestLoader.discover(TEST_DIR, pattern=TEST_FILE,
                                                 top_level_dir=TEST_DIR)

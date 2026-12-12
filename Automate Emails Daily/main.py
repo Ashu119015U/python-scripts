@@ -13,7 +13,26 @@ def send_email(sender_email: str,
                email_subject: str = "No subject",
                is_html: bool = False,
                attachments: list = None) -> None:
-    
+    """Send one email to each address in receiver_emails through Gmail (smtp.gmail.com:587).
+
+    The body is sent as text/plain, or as text/html when is_html=True. Each path in
+    attachments is attached under its file name, typed from its extension (unknown
+    extensions become application/octet-stream). A file that cannot be read is skipped
+    with "Failed to attach <path>: <error>" and the email is still sent. Every copy has
+    a Bcc header naming the sender, but sendmail is only given the receiver, so no
+    copy is actually sent to the sender.
+
+    Representative result (the example call at the bottom of this file, with both files present):
+      - connects once, starts TLS, logs in once as sender_email;
+      - sends 2 copies, receiver1 first, then receiver2. Each copy is multipart/mixed with
+        To = that one receiver, Subject "Good morning", From "your name <your-email@gmail.com>",
+        the HTML body, then attachment1.pdf (application/pdf) and attachment2.jpg (image/jpeg);
+      - closes the connection and returns None, leaving its list arguments unchanged.
+
+    Errors while connecting, logging in or sending are printed as "ERROR: <error>"
+    and not raised; a connection that was opened is always closed.
+    Checked by SendEmailReferenceTest.py (run: python3 work/R35-T003/check.py).
+    """
     msg = EmailMessage()
     msg["Subject"] = email_subject
     msg["From"] = formataddr((f"{sender_name}", f"{sender_email}"))
@@ -49,6 +68,8 @@ def send_email(sender_email: str,
     # Adding ssl layer of security
     ssl_context = ssl.create_default_context()
 
+    # None until a connection exists, so "finally" can tell whether there is one to close
+    my_server = None
     try:
         # Creating smtp server
         print("Connecting to Server...")
@@ -72,7 +93,8 @@ def send_email(sender_email: str,
     except Exception as e:
         print(f"ERROR: {e}")
     finally:
-        my_server.quit()
+        if my_server is not None:  # the connection itself may have failed
+            my_server.quit()
 
 # Example usage
 sender_email = "your-email@gmail.com"

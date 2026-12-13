@@ -11,10 +11,16 @@ framework the repository's existing tests use). That file loads only univRanking
 (stopped at its input() prompt) and runs getInformation in fresh temporary folders, so
 no keyboard, network or repository file is involved.
 
-Dependencies: univRanking.py imports one package, pandas:
-    python3 -m pip install pandas
-The check looks for it first. If it is missing it prints that, and how to install it,
-and exits 1 without running the tests.
+Dependencies: univRanking.py imports one package, pandas. It is listed in
+work/R35-T008/requirements.txt. The check looks for it first; if it is missing, the
+check installs it and runs again, so it also works in a clean environment:
+  1. python -m pip install -r work/R35-T008/requirements.txt, into the Python that runs
+     the check;
+  2. if that is not allowed (e.g. a system Python marked "externally managed"), into a
+     private virtual environment in the system temp folder, which is then used to run
+     the check.
+If neither works (e.g. no network), it prints what is missing and how to install it,
+and exits 1 without running the tests. Add --no-install to only report what is missing.
 
 Exit code: 0 only if at least one test ran and every test passed; otherwise 1.
 """
@@ -23,7 +29,9 @@ import importlib
 import io
 import os
 import platform
+import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +42,9 @@ TEST_MODULE = "UnivRankingFailureTest"
 
 # The package univRanking.py imports (L1): (import name, pip package).
 REQUIRED = [("pandas", "pandas")]
+REQUIREMENTS = os.path.join(HERE, "requirements.txt")
+PRIVATE_VENV = os.path.join(tempfile.gettempdir(), "r35-t008-check-venv")
+RERUN_FLAG = "R35_T008_CHECK_RERUN"  # set when the check runs itself again
 
 
 def missing_dependencies():
@@ -45,6 +56,37 @@ def missing_dependencies():
         except ImportError as error:
             missing.append((package, "%s: %s" % (type(error).__name__, error)))
     return missing
+
+
+def pip_install(python):
+    """Install REQUIREMENTS with `python`; True if pip succeeded."""
+    command = [python, "-m", "pip", "install", "--disable-pip-version-check", "-q",
+               "-r", REQUIREMENTS]
+    print("  $ %s" % " ".join(command))
+    return subprocess.run(command).returncode == 0
+
+
+def install_dependencies():
+    """Install the requirements; return the Python to run the check with, or None."""
+    if pip_install(sys.executable):
+        return sys.executable
+    print("  Could not install into this Python. Trying a private virtual environment:")
+    bin_dir = "Scripts" if os.name == "nt" else "bin"
+    venv_python = os.path.join(PRIVATE_VENV, bin_dir,
+                               "python.exe" if os.name == "nt" else "python")
+    if not os.path.exists(venv_python):
+        print("  $ %s -m venv %s" % (sys.executable, PRIVATE_VENV))
+        if subprocess.run([sys.executable, "-m", "venv", PRIVATE_VENV]).returncode != 0:
+            return None
+    return venv_python if pip_install(venv_python) else None
+
+
+def run_again(python):
+    """Run this check again with `python` (so the new packages are imported fresh)."""
+    env = dict(os.environ)
+    env[RERUN_FLAG] = "1"
+    return subprocess.run([python, os.path.abspath(__file__)] + sys.argv[1:],
+                          env=env).returncode
 
 
 def version(name):
@@ -171,12 +213,19 @@ def main():
 
     missing = missing_dependencies()
     if missing:
-        print("Cannot run the R35-T008 checks: univRanking.py needs a package that is not")
-        print("installed for this Python (%s):" % sys.executable)
+        print("univRanking.py needs a package that is not installed for this Python")
+        print("(%s):" % sys.executable)
         for package, reason in missing:
             print("  - %-10s (%s)" % (package, reason))
-        print("\nInstall it, then run the check again:")
-        print("    python3 -m pip install %s" % " ".join(p for _, p in REQUIRED))
+        if "--no-install" not in sys.argv[1:] and not os.environ.get(RERUN_FLAG):
+            print("\nInstalling it from %s ..." % os.path.relpath(REQUIREMENTS, REPO))
+            python = install_dependencies()
+            if python:
+                print("Installed. Running the check again with %s\n" % python)
+                return run_again(python)
+            print("Could not install it.")
+        print("\nCannot run the R35-T008 checks. Install the package, then run again:")
+        print("    python3 -m pip install -r work/R35-T008/requirements.txt")
         print("\nCommand: %s" % command)
         print("Tests run: 0 (no test was run; nonzero required). No evidence file was written.")
         print("RESULT: FAIL (missing dependency)")
